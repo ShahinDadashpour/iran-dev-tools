@@ -9,6 +9,10 @@
 
 set -euo pipefail
 
+if [ ! -t 0 ] && [ -r /dev/tty ]; then
+  exec < /dev/tty
+fi
+
 REQUIRED_PACKAGES_DEBIAN=(ca-certificates curl gnupg lsb-release git wget)
 REQUIRED_PACKAGES_CENTOS=(yum-utils curl git)
 REQUIRED_PACKAGES_FEDORA=(dnf-plugins-core curl git)
@@ -268,7 +272,7 @@ else
 fi
 
 echo ""
-echo "Production settings include:"
+echo "Settings include:"
 echo "  - MTU           : 1450"
 echo "  - IPv6          : disabled"
 echo "  - Live-restore  : containers survive daemon restarts"
@@ -296,7 +300,7 @@ if [ -n "${TARGET_USER}" ]; then
   echo "  - User ${TARGET_USER} added to docker group."
 fi
 if [[ "${APPLY_ADVANCED}" =~ ^[Yy]$ ]]; then
-  echo "  - Production settings applied (MTU, log rotation, live-restore)."
+  echo "  - Settings applied (MTU, log rotation, live-restore)."
 fi
 if [ "${MIRROR_IS_ARVAN}" = true ]; then
   echo "  - Registry mirror: Arvan (https://docker.arvancloud.ir)"

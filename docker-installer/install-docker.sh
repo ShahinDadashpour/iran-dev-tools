@@ -9,10 +9,6 @@
 
 set -euo pipefail
 
-if [ ! -t 0 ] && [ -r /dev/tty ]; then
-  exec < /dev/tty
-fi
-
 REQUIRED_PACKAGES_DEBIAN=(ca-certificates curl gnupg lsb-release git wget)
 REQUIRED_PACKAGES_CENTOS=(yum-utils curl git)
 REQUIRED_PACKAGES_FEDORA=(dnf-plugins-core curl git)
@@ -30,7 +26,7 @@ fi
 if command -v docker &>/dev/null; then
   DOCKER_INSTALLED=true
   echo "Docker is already installed: $(docker --version)."
-  read -rp "Skip installation and just (re)configure a registry mirror? [Y/n]: " RECONFIG
+  read -rp "Skip installation and just (re)configure a registry mirror? [Y/n]: " RECONFIG < /dev/tty
   RECONFIG=${RECONFIG:-Y}
   if [[ ! "${RECONFIG}" =~ ^[Yy]$ ]]; then
     echo "Nothing to do. Exiting."
@@ -115,7 +111,7 @@ install_on_debian() {
   echo "Choose Docker installation method:"
   echo "1) Install from official Docker APT repository using apt (standard method)"
   echo "2) Download .deb packages directly via wget from download.docker.com (for restricted networks or TLS issues)"
-  read -rp "Your choice [1-2]: " INSTALL_METHOD
+  read -rp "Your choice [1-2]: " INSTALL_METHOD < /dev/tty
   if [ "${INSTALL_METHOD}" = "1" ]; then
     echo "Installing Docker via apt from official Docker repository..."
     curl -fsSL "https://download.docker.com/linux/${DOCKER_REPO_DISTRO}/gpg" \
@@ -168,7 +164,7 @@ select_mirror() {
   echo "4) runflare   (https://mirror-docker.runflare.com)"
   echo "5) parspack   (https://docker.abrha.net)"
   echo "6) hamdocker  (https://hub.hamdocker.ir)"
-  read -rp "Your choice [1-6, default=1]: " MIRROR_CHOICE
+  read -rp "Your choice [1-6, default=1]: " MIRROR_CHOICE < /dev/tty
   MIRROR_CHOICE=${MIRROR_CHOICE:-1}
   case "${MIRROR_CHOICE}" in
     1) MIRROR_IS_ARVAN=true ; docker logout || true     ; echo "Selected Arvan." ;;
@@ -243,7 +239,7 @@ if [ "${DOCKER_INSTALLED}" = false ]; then
     TARGET_USER="${SUDO_USER}"
   else
     echo ""
-    read -rp "Enter username to add to the docker group (leave blank to skip): " INPUT_USER
+    read -rp "Enter username to add to the docker group (leave blank to skip): " INPUT_USER < /dev/tty
     if [ -n "${INPUT_USER:-}" ]; then
       if id "${INPUT_USER}" &>/dev/null; then
         TARGET_USER="${INPUT_USER}"
@@ -264,7 +260,7 @@ if [ "${DOCKER_INSTALLED}" = true ]; then
   select_mirror
 else
   echo ""
-  read -rp "Configure a registry mirror? [y/N]: " CONFIG_MIRROR
+  read -rp "Configure a registry mirror? [y/N]: " CONFIG_MIRROR < /dev/tty
   CONFIG_MIRROR=${CONFIG_MIRROR:-N}
   if [[ "${CONFIG_MIRROR}" =~ ^[Yy]$ ]]; then
     select_mirror
@@ -278,7 +274,7 @@ echo "  - IPv6          : disabled"
 echo "  - Live-restore  : containers survive daemon restarts"
 echo "  - Log driver    : json-file"
 echo "  - Log rotation  : max 10m per file, 3 files kept"
-read -rp "Enter y to apply ALL settings above; default N configures the registry mirror only [y/N]: " APPLY_ADVANCED
+read -rp "Enter y to apply ALL settings above; default N configures the registry mirror only [y/N]: " APPLY_ADVANCED < /dev/tty
 APPLY_ADVANCED=${APPLY_ADVANCED:-N}
 
 write_daemon_json

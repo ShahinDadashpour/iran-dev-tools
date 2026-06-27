@@ -21,8 +21,8 @@ sudo bash install-docker.sh
 - Two install methods on Debian/Ubuntu: official APT repo, or direct `.deb` download via `wget` for restricted networks
 - Adds your user to the `docker` group automatically
 - Optional Iranian registry mirror: ArvanCloud, Liara, docker.ir, Runflare, Parspack, or HamDocker
-- Optional production settings: DNS, MTU, log rotation (10MB × 3 files), and `live-restore`
-- Idempotent — exits cleanly if Docker is already installed
+- Optional production settings: MTU, log rotation (10MB × 3 files), and `live-restore` (DNS is left to the Network Helper)
+- If Docker is already installed, skips the install and lets you just (re)configure the registry mirror — showing the current one first
 - Verifies the daemon is actually running before declaring success
 
 ## Requirements
@@ -34,5 +34,5 @@ sudo bash install-docker.sh
 
 1. (Debian/Ubuntu only) Install method: official repo or direct download
 2. Username to add to the `docker` group (auto-detected from `sudo` if possible)
-3. Whether to configure a registry mirror, and which one
-4. Whether to apply production daemon settings
+3. Whether to configure a registry mirror, and which one (current mirror shown first)
+4. Whether to apply all production daemon settings (default: registry mirror only)

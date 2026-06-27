@@ -16,6 +16,7 @@ MIRROR_URL=""
 MIRROR_IS_ARVAN=false
 APPLY_ADVANCED="N"
 TARGET_USER=""
+DOCKER_INSTALLED=false
 
 if [ "$(id -u)" -ne 0 ]; then
   echo "This script must be run as root. Please use sudo."
@@ -23,8 +24,14 @@ if [ "$(id -u)" -ne 0 ]; then
 fi
 
 if command -v docker &>/dev/null; then
-  echo "Docker is already installed: $(docker --version). Exiting."
-  exit 0
+  DOCKER_INSTALLED=true
+  echo "Docker is already installed: $(docker --version)."
+  read -rp "Skip installation and just (re)configure a registry mirror? [Y/n]: " RECONFIG
+  RECONFIG=${RECONFIG:-Y}
+  if [[ ! "${RECONFIG}" =~ ^[Yy]$ ]]; then
+    echo "Nothing to do. Exiting."
+    exit 0
+  fi
 fi
 
 if [ -f /etc/os-release ]; then
@@ -143,6 +150,13 @@ install_on_fedora() {
 
 select_mirror() {
   echo ""
+  local current
+  current=$(grep -o 'https\?://[^"]*' /etc/docker/daemon.json 2>/dev/null | head -n1 || true)
+  if [ -n "${current}" ]; then
+    echo "Current registry mirror: ${current}"
+  else
+    echo "Current registry mirror: none"
+  fi
   echo "Choose registry mirror:"
   echo "1) arvan      (https://docker.arvancloud.ir)      [default]"
   echo "2) docker.ir  (https://registry.docker.ir)"
@@ -170,7 +184,6 @@ write_daemon_json() {
 
   if [[ "${APPLY_ADVANCED}" =~ ^[Yy]$ ]]; then
     advanced_block=',
-  "dns": ["8.8.8.8", "1.1.1.1"],
   "mtu": 1450,
   "live-restore": true,
   "log-driver": "json-file",
@@ -196,66 +209,72 @@ write_daemon_json() {
 EOF
 }
 
-case "${DISTRO_ID}" in
-  ubuntu|debian|linuxmint|pop|elementary|zorin|raspbian|kali)
-    install_on_debian
-    ;;
-  centos|rhel)
-    install_on_centos
-    ;;
-  fedora)
-    install_on_fedora
-    ;;
-  *)
-    if [[ "${ID_LIKE:-}" =~ (ubuntu|debian) ]]; then
+if [ "${DOCKER_INSTALLED}" = false ]; then
+  case "${DISTRO_ID}" in
+    ubuntu|debian|linuxmint|pop|elementary|zorin|raspbian|kali)
       install_on_debian
-    elif [[ "${ID_LIKE:-}" =~ (rhel|centos|fedora) ]]; then
+      ;;
+    centos|rhel)
       install_on_centos
-    else
-      echo "Distribution ${DISTRO_ID} is not supported by this automatic script."
-      exit 1
-    fi
-    ;;
-esac
+      ;;
+    fedora)
+      install_on_fedora
+      ;;
+    *)
+      if [[ "${ID_LIKE:-}" =~ (ubuntu|debian) ]]; then
+        install_on_debian
+      elif [[ "${ID_LIKE:-}" =~ (rhel|centos|fedora) ]]; then
+        install_on_centos
+      else
+        echo "Distribution ${DISTRO_ID} is not supported by this automatic script."
+        exit 1
+      fi
+      ;;
+  esac
+  echo ">>> Docker Engine and Compose plugin installation completed."
+fi
 
-echo ">>> Docker Engine and Compose plugin installation completed."
-
-if [ -n "${SUDO_USER:-}" ] && [ "${SUDO_USER}" != "root" ]; then
-  TARGET_USER="${SUDO_USER}"
-else
-  echo ""
-  read -rp "Enter username to add to the docker group (leave blank to skip): " INPUT_USER
-  if [ -n "${INPUT_USER:-}" ]; then
-    if id "${INPUT_USER}" &>/dev/null; then
-      TARGET_USER="${INPUT_USER}"
-    else
-      echo "Warning: user '${INPUT_USER}' does not exist. Skipping docker group assignment."
+if [ "${DOCKER_INSTALLED}" = false ]; then
+  if [ -n "${SUDO_USER:-}" ] && [ "${SUDO_USER}" != "root" ]; then
+    TARGET_USER="${SUDO_USER}"
+  else
+    echo ""
+    read -rp "Enter username to add to the docker group (leave blank to skip): " INPUT_USER
+    if [ -n "${INPUT_USER:-}" ]; then
+      if id "${INPUT_USER}" &>/dev/null; then
+        TARGET_USER="${INPUT_USER}"
+      else
+        echo "Warning: user '${INPUT_USER}' does not exist. Skipping docker group assignment."
+      fi
     fi
+  fi
+
+  if [ -n "${TARGET_USER}" ]; then
+    echo "Adding ${TARGET_USER} to the docker group..."
+    usermod -aG docker "${TARGET_USER}"
+    echo "Note: ${TARGET_USER} must log out and back in, or run 'newgrp docker' in the current session."
   fi
 fi
 
-if [ -n "${TARGET_USER}" ]; then
-  echo "Adding ${TARGET_USER} to the docker group..."
-  usermod -aG docker "${TARGET_USER}"
-  echo "Note: ${TARGET_USER} must log out and back in, or run 'newgrp docker' in the current session."
-fi
-
-echo ""
-read -rp "Configure a registry mirror? [y/N]: " CONFIG_MIRROR
-CONFIG_MIRROR=${CONFIG_MIRROR:-N}
-if [[ "${CONFIG_MIRROR}" =~ ^[Yy]$ ]]; then
+if [ "${DOCKER_INSTALLED}" = true ]; then
   select_mirror
+else
+  echo ""
+  read -rp "Configure a registry mirror? [y/N]: " CONFIG_MIRROR
+  CONFIG_MIRROR=${CONFIG_MIRROR:-N}
+  if [[ "${CONFIG_MIRROR}" =~ ^[Yy]$ ]]; then
+    select_mirror
+  fi
 fi
 
 echo ""
 echo "Production settings include:"
-echo "  - DNS servers   : 8.8.8.8, 1.1.1.1"
 echo "  - MTU           : 1450"
 echo "  - IPv6          : disabled"
 echo "  - Live-restore  : containers survive daemon restarts"
 echo "  - Log driver    : json-file"
 echo "  - Log rotation  : max 10m per file, 3 files kept"
-read -rp "Apply production settings? [y/N]: " APPLY_ADVANCED
+read -rp "Enter y to apply ALL settings above; default N configures the registry mirror only [y/N]: " APPLY_ADVANCED
 APPLY_ADVANCED=${APPLY_ADVANCED:-N}
 
 write_daemon_json
@@ -277,7 +296,7 @@ if [ -n "${TARGET_USER}" ]; then
   echo "  - User ${TARGET_USER} added to docker group."
 fi
 if [[ "${APPLY_ADVANCED}" =~ ^[Yy]$ ]]; then
-  echo "  - Production settings applied (DNS, MTU, log rotation, live-restore)."
+  echo "  - Production settings applied (MTU, log rotation, live-restore)."
 fi
 if [ "${MIRROR_IS_ARVAN}" = true ]; then
   echo "  - Registry mirror: Arvan (https://docker.arvancloud.ir)"

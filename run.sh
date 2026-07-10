@@ -1,10 +1,11 @@
 #!/usr/bin/env bash
 
 # =============================================================================
-# Iran Dev Tools — unified dispatcher for the three tools in this repo.
+# Iran Dev Tools — unified dispatcher for the tools in this repo.
 # Fetches each tool fresh from GitHub and runs it with the right privileges:
-# Docker Installer and Network Helper get sudo when needed; Dev Mirrors is run
-# as the regular (non-root) user so it writes per-user config, not root's.
+# Docker Installer and Network Helper get sudo when needed; Dev Mirrors and
+# Android Fix run as the regular (non-root) user so they write per-user
+# config, not root's.
 # Bash/Linux only. Usage:
 #   curl -fsSL https://raw.githubusercontent.com/ShahinDadashpour/iran-dev-tools/main/run.sh | bash
 # =============================================================================
@@ -61,20 +62,20 @@ run_root_tool() {
   rm -f "${tmp}"
 }
 
-run_dev_mirrors() {
-  local tmp confirm
-  if ! tmp=$(fetch "dev-mirrors/iran-dev-mirrors.sh"); then
-    echo -e "${RED}Failed to download Dev Mirrors. Check your connection, or that the repo and branch are public.${NC}"
+run_user_tool() {
+  local name="$1" rel="$2" tmp confirm
+  if ! tmp=$(fetch "${rel}"); then
+    echo -e "${RED}Failed to download ${name}. Check your connection, or that the repo and branch are public.${NC}"
     return
   fi
   if [ "$(id -u)" -ne 0 ]; then
     bash "${tmp}" || true
   elif [ -n "${SUDO_USER:-}" ]; then
-    echo -e "${YELLOW}Dev Mirrors writes per-user config; running as '${SUDO_USER}' instead of root...${NC}"
+    echo -e "${YELLOW}${name} writes per-user config; running as '${SUDO_USER}' instead of root...${NC}"
     sudo -u "${SUDO_USER}" -H bash "${tmp}" || true
   else
     echo -e "${YELLOW}Warning: you are running as root with no original user detected.${NC}"
-    echo -e "${YELLOW}Dev Mirrors will configure root's own npm/composer/pip/go config — not a regular user's.${NC}"
+    echo -e "${YELLOW}${name} will configure root's own per-user config — not a regular user's.${NC}"
     printf '%s' "${YELLOW}Continue anyway? [y/N]: ${NC}"
     read -r confirm < /dev/tty
     case "${confirm}" in
@@ -92,14 +93,16 @@ while true; do
   echo "1) Docker Installer  (sudo)"
   echo "2) Network Helper    (sudo)"
   echo "3) Dev Mirrors       (per-user, no root)"
+  echo "4) Android Fix       (per-user, no root)"
   echo "0) Exit"
-  printf '%s' "${YELLOW}Your choice [0-3]: ${NC}"
+  printf '%s' "${YELLOW}Your choice [0-4]: ${NC}"
   read -r CHOICE < /dev/tty
 
   case "${CHOICE}" in
     1) run_root_tool "Docker Installer" "docker-installer/install-docker.sh" ;;
     2) run_root_tool "Network Helper" "network-helper/iran-network-helper.sh" ;;
-    3) run_dev_mirrors ;;
+    3) run_user_tool "Dev Mirrors" "dev-mirrors/iran-dev-mirrors.sh" ;;
+    4) run_user_tool "Android Fix" "android-fix/android-fix.sh" ;;
     0) echo "Bye."; exit 0 ;;
     *) echo -e "${RED}Invalid choice.${NC}" ;;
   esac

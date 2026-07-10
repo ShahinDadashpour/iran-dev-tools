@@ -1,12 +1,12 @@
 # Iran Dev Tools
 
-Self-contained scripts for the everyday pain points of developing on Iranian networks: Docker installs, DNS, APT mirrors, and package manager registries.
+Self-contained scripts for the everyday pain points of developing on Iranian networks: Docker installs, DNS, APT mirrors, package manager registries, and Gradle/Android/Flutter builds.
 
 Unlike static mirror lists, these scripts detect your system, benchmark the options, and apply the fix themselves.
 
 ## Quick start
 
-One menu to reach all three tools — it fetches and runs each one with the right privileges (sudo only when actually needed, Dev Mirrors as your regular user):
+One menu to reach all four tools — it fetches and runs each one with the right privileges (sudo only when actually needed, Dev Mirrors and Android Fix as your regular user):
 ```bash
 curl -fsSL https://raw.githubusercontent.com/ShahinDadashpour/iran-dev-tools/main/run.sh | bash
 ```
@@ -58,6 +58,19 @@ powershell -ExecutionPolicy Bypass -File iran-dev-mirrors.ps1
 | pip      | Liara, Runflare, ParsPack, PardisCo, Chabokan, Kargadan, ITO    |
 | Go       | Liara, Runflare, ParsPack, PardisCo, Kargadan, ITO              |
 | NuGet    | Liara, Runflare, ParsPack, PardisCo, Chabokan, Kargadan, ITO    |
+
+### [Android Fix](./android-fix)
+Unbreaks Gradle/Android/Flutter builds — dl.google.com and maven.google.com reject Iranian IPs, so Gradle sync fails with 403. Installs a user-level Gradle init script that puts Iranian/Aliyun mirrors in front of every project on the machine (no project files touched), plus optional Gradle wrapper mirror, Gradle-only proxy, Maven central mirror, and Flutter pub mirror. No root/admin needed, everything reversible.
+
+**Linux/macOS:**
+```bash
+curl -fsSL https://raw.githubusercontent.com/ShahinDadashpour/iran-dev-tools/main/android-fix/android-fix.sh | bash
+```
+
+**Windows (PowerShell):**
+```powershell
+irm https://raw.githubusercontent.com/ShahinDadashpour/iran-dev-tools/main/android-fix/android-fix.ps1 | iex
+```
 
 ## Requirements
 

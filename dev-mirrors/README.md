@@ -15,6 +15,10 @@ curl -fsSL https://raw.githubusercontent.com/ShahinDadashpour/iran-dev-tools/mai
 ```powershell
 irm https://raw.githubusercontent.com/ShahinDadashpour/iran-dev-tools/main/dev-mirrors/iran-dev-mirrors.ps1 | iex
 ```
+```cmd
+:: From cmd.exe
+powershell -Command "irm https://raw.githubusercontent.com/ShahinDadashpour/iran-dev-tools/main/dev-mirrors/iran-dev-mirrors.ps1 | iex"
+```
 
 Prefer to download and review the script first?
 ```bash
@@ -25,6 +29,10 @@ bash iran-dev-mirrors.sh
 ```powershell
 # Windows — local .ps1 files are blocked by default (ExecutionPolicy), so bypass it for this one run:
 irm https://raw.githubusercontent.com/ShahinDadashpour/iran-dev-tools/main/dev-mirrors/iran-dev-mirrors.ps1 -OutFile iran-dev-mirrors.ps1
+powershell -ExecutionPolicy Bypass -File iran-dev-mirrors.ps1
+```
+```cmd
+:: Same command from cmd.exe — -ExecutionPolicy Bypass already handles cmd.exe too, no wrapping needed
 powershell -ExecutionPolicy Bypass -File iran-dev-mirrors.ps1
 ```
 

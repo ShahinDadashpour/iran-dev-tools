@@ -7,9 +7,21 @@ Unlike static mirror lists, these scripts detect your system, benchmark the opti
 ## Quick start
 
 One menu to reach all four tools — it fetches and runs each one with the right privileges (sudo only when actually needed, Dev Mirrors and Android Fix as your regular user):
+
+**Linux/macOS:**
 ```bash
 curl -fsSL https://raw.githubusercontent.com/ShahinDadashpour/iran-dev-tools/main/run.sh | bash
 ```
+
+**Windows (PowerShell) — covers Dev Mirrors and Android Fix, the two tools with Windows versions:**
+```powershell
+irm https://raw.githubusercontent.com/ShahinDadashpour/iran-dev-tools/main/run.ps1 | iex
+```
+```cmd
+:: From cmd.exe
+powershell -Command "irm https://raw.githubusercontent.com/ShahinDadashpour/iran-dev-tools/main/run.ps1 | iex"
+```
+
 Or run any tool on its own with the commands below.
 
 ## Tools
@@ -38,26 +50,10 @@ curl -fsSL https://raw.githubusercontent.com/ShahinDadashpour/iran-dev-tools/mai
 ```powershell
 irm https://raw.githubusercontent.com/ShahinDadashpour/iran-dev-tools/main/dev-mirrors/iran-dev-mirrors.ps1 | iex
 ```
-
-Prefer to download and review the script first?
-```bash
-# Linux/macOS
-curl -fsSL https://raw.githubusercontent.com/ShahinDadashpour/iran-dev-tools/main/dev-mirrors/iran-dev-mirrors.sh -o iran-dev-mirrors.sh
-bash iran-dev-mirrors.sh
+```cmd
+:: From cmd.exe
+powershell -Command "irm https://raw.githubusercontent.com/ShahinDadashpour/iran-dev-tools/main/dev-mirrors/iran-dev-mirrors.ps1 | iex"
 ```
-```powershell
-# Windows — local .ps1 files are blocked by default (ExecutionPolicy), so bypass it for this one run:
-irm https://raw.githubusercontent.com/ShahinDadashpour/iran-dev-tools/main/dev-mirrors/iran-dev-mirrors.ps1 -OutFile iran-dev-mirrors.ps1
-powershell -ExecutionPolicy Bypass -File iran-dev-mirrors.ps1
-```
-
-| Tool     | Providers                                                       |
-|----------|-------------------------------------------------------------------|
-| npm      | Liara, Runflare, ParsPack, PardisCo, Chabokan, Kargadan, ITO    |
-| Composer | Liara, Runflare, ParsPack, Chabokan, Kargadan, ITO              |
-| pip      | Liara, Runflare, ParsPack, PardisCo, Chabokan, Kargadan, ITO    |
-| Go       | Liara, Runflare, ParsPack, PardisCo, Kargadan, ITO              |
-| NuGet    | Liara, Runflare, ParsPack, PardisCo, Chabokan, Kargadan, ITO    |
 
 ### [Android Fix](./android-fix)
 Unbreaks Gradle/Android/Flutter builds — dl.google.com and maven.google.com reject Iranian IPs, so Gradle sync fails with 403. Installs a user-level Gradle init script that puts Iranian/Aliyun mirrors in front of every project on the machine (no project files touched), plus optional Gradle wrapper mirror, Gradle-only proxy, Maven central mirror, and Flutter pub mirror. No root/admin needed, everything reversible.
@@ -71,6 +67,10 @@ curl -fsSL https://raw.githubusercontent.com/ShahinDadashpour/iran-dev-tools/mai
 ```powershell
 irm https://raw.githubusercontent.com/ShahinDadashpour/iran-dev-tools/main/android-fix/android-fix.ps1 | iex
 ```
+```cmd
+:: From cmd.exe
+powershell -Command "irm https://raw.githubusercontent.com/ShahinDadashpour/iran-dev-tools/main/android-fix/android-fix.ps1 | iex"
+```
 
 ## Requirements
 
@@ -83,4 +83,3 @@ Found a dead mirror or a better DNS provider? Open an issue or PR.
 ## License
 
 MIT
-

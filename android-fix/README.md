@@ -13,6 +13,10 @@ curl -fsSL https://raw.githubusercontent.com/ShahinDadashpour/iran-dev-tools/mai
 ```powershell
 irm https://raw.githubusercontent.com/ShahinDadashpour/iran-dev-tools/main/android-fix/android-fix.ps1 | iex
 ```
+```cmd
+:: From cmd.exe
+powershell -Command "irm https://raw.githubusercontent.com/ShahinDadashpour/iran-dev-tools/main/android-fix/android-fix.ps1 | iex"
+```
 
 Prefer to download and review the script first?
 ```bash
@@ -23,6 +27,10 @@ bash android-fix.sh
 ```powershell
 # Windows — local .ps1 files are blocked by default (ExecutionPolicy), so bypass it for this one run:
 irm https://raw.githubusercontent.com/ShahinDadashpour/iran-dev-tools/main/android-fix/android-fix.ps1 -OutFile android-fix.ps1
+powershell -ExecutionPolicy Bypass -File android-fix.ps1
+```
+```cmd
+:: Same command from cmd.exe — -ExecutionPolicy Bypass already handles cmd.exe too, no wrapping needed
 powershell -ExecutionPolicy Bypass -File android-fix.ps1
 ```
 

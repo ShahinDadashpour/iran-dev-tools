@@ -555,7 +555,6 @@ while ($true) {
         '11' { Disable-FlutterMirror }
         '12' { Remove-OldBackups }
         't' { Test-Mirrors }
-        'T' { Test-Mirrors }
         '0' { Write-Host "Bye."; exit }
         default { Write-Host "Invalid choice." -ForegroundColor Red }
     }

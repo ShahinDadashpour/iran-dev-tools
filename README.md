@@ -6,7 +6,7 @@ Unlike static mirror lists, these scripts detect your system, benchmark the opti
 
 ## Quick start
 
-One menu to reach all five tools — it fetches and runs each one with the right privileges (sudo only when actually needed, Proxy Switch, Dev Mirrors and Android Fix as your regular user):
+One menu to reach all six tools — it fetches and runs each one with the right privileges (sudo only when actually needed; everything except Network Helper and Docker Installer runs as your regular user):
 
 **Linux/macOS:**
 ```bash
@@ -79,6 +79,12 @@ irm https://raw.githubusercontent.com/ShahinDadashpour/iran-dev-tools/main/andro
 powershell -Command "irm https://raw.githubusercontent.com/ShahinDadashpour/iran-dev-tools/main/android-fix/android-fix.ps1 | iex"
 ```
 
+### [Pkg Pack](./pkg-pack)
+Bundles packages on a connected machine so you can install them on an offline/air-gapped one. Packs APT packages with their full recursive dependency tree (so the target needs nothing pre-downloaded) and Docker images (`docker save`/`load`) into one self-contained `.tar.gz` with a manifest of the source distro/release/arch; unpacking checks it against the target and warns on a mismatch. Packing is read-only; only the install step uses `sudo`. Linux only.
+```bash
+curl -fsSL https://raw.githubusercontent.com/ShahinDadashpour/iran-dev-tools/main/pkg-pack/pkg-pack.sh | bash
+```
+
 ### [Network Helper](./network-helper)
 Benchmarks and switches between DNS providers (anti-sanction, ISP, national, international), manages Iranian APT mirrors, tests real connectivity and separates filtered from refused.
 ```bash
@@ -93,7 +99,7 @@ curl -fsSL https://raw.githubusercontent.com/ShahinDadashpour/iran-dev-tools/mai
 
 ## Requirements
 
-Docker Installer and Network Helper run on Debian/Ubuntu/CentOS/Fedora with `sudo`. Each script is self-contained — review it before running, as always with `curl | sudo bash`.
+Docker Installer and Network Helper run on Debian/Ubuntu/CentOS/Fedora with `sudo`. Pkg Pack is Linux-only (APT packing needs Debian/Ubuntu) and uses `sudo` only for the install step. Each script is self-contained — review it before running, as always with `curl | sudo bash`.
 
 ## Contributing
 

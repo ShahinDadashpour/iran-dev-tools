@@ -2,20 +2,23 @@
 
 # =============================================================================
 # Pkg Pack — bundles packages on a connected machine and installs them on an
-# offline one. Two targets for now: APT (full recursive dependency tree via
+# offline one. Three targets: APT (full recursive dependency tree via
 # apt-cache depends + apt-get download, so the bundle installs on a target
 # with nothing pre-downloaded — already-installed packages are reused without
 # touching the network, either from APT's own cache or, when that's empty,
 # rebuilt straight from the installed files via dpkg-repack if available) and
-# Docker (docker save / docker load). Each pack run produces one
+# Docker images (docker save / docker load), and Docker Engine itself (the
+# five packages from download.docker.com — this one can target a distro,
+# release and architecture other than this machine's, since it bypasses the
+# local package manager entirely). Each pack run produces one
 # self-contained .tar.gz in your home directory with a manifest recording the
 # source distro, release, and architecture; unpack compares them against the
 # target and asks before installing on a mismatch. Failed APT downloads and
 # Docker pulls can each be retried before the bundle is created; Docker
-# images already present locally are reused instead of re-pulled. Packing
-# is read-only. Unpacking
-# uses sudo only for dpkg -i; docker commands fall back to sudo automatically
-# when the daemon needs it.
+# images already present locally are reused instead of re-pulled. Packing is
+# read-only. Unpacking uses sudo only to install (dpkg -i, or dnf/yum/rpm for
+# an rpm Docker Engine bundle); docker commands fall back to sudo
+# automatically when the daemon needs it.
 # Usage: bash pkg-pack.sh
 # =============================================================================
 
@@ -320,6 +323,329 @@ pack_docker() {
   echo "Move it to the offline machine and run this script there (Unpack a bundle)."
 }
 
+# ---------------------------------------------------------------------------
+# Docker Engine packages target: containerd.io + docker-ce{,-cli} + the buildx
+# and compose plugins, straight from download.docker.com. Unlike the APT
+# target this doesn't go through the local package manager at all, so you can
+# pack for a distro/release/arch that isn't this machine's — which is the
+# point when the offline box runs something different.
+# ---------------------------------------------------------------------------
+
+# Codename -> release number, only so the picker can show "noble (24.04)".
+# An unknown codename still works, it just displays without the number.
+declare -A DE_UBUNTU_VERSIONS=(
+  [stonking]="26.10" [resolute]="26.04" [questing]="25.10" [plucky]="25.04"
+  [oracular]="24.10" [noble]="24.04" [mantic]="23.10" [lunar]="23.04"
+  [kinetic]="22.10" [jammy]="22.04" [impish]="21.10" [hirsute]="21.04"
+  [groovy]="20.10" [focal]="20.04" [eoan]="19.10" [disco]="19.04"
+  [cosmic]="18.10" [bionic]="18.04" [artful]="17.10" [zesty]="17.04"
+  [xenial]="16.04" [trusty]="14.04"
+)
+declare -A DE_DEBIAN_VERSIONS=(
+  [forky]="14" [trixie]="13" [bookworm]="12" [bullseye]="11"
+  [buster]="10" [stretch]="9" [jessie]="8" [wheezy]="7"
+)
+
+DE_DISTRO=""; DE_PKGTYPE=""; DE_CODENAME=""; DE_MAJOR=""; DE_ARCH=""; DE_LABEL=""
+
+de_raw_version() {
+  case "$1" in
+    ubuntu) printf '%s' "${DE_UBUNTU_VERSIONS[$2]:-}" ;;
+    debian) printf '%s' "${DE_DEBIAN_VERSIONS[$2]:-}" ;;
+  esac
+}
+
+de_version_label() {
+  local v
+  v=$(de_raw_version "$1" "$2")
+  if [ -n "${v}" ]; then printf '%s (%s)' "$2" "${v}"; else printf '%s' "$2"; fi
+}
+
+# Directory listings on download.docker.com, parsed out of the index HTML.
+de_fetch_codenames() {
+  curl -fsSL -m 30 "https://download.docker.com/linux/$1/dists/" 2>/dev/null \
+    | grep -oE 'href="[^"]+/"' | sed -E 's/href="//; s#/"$##' \
+    | grep -vE '^(\.\.|stable|edge|test|nightly)$' || true
+}
+
+de_fetch_versions() {
+  curl -fsSL -m 30 "https://download.docker.com/linux/$1/" 2>/dev/null \
+    | grep -oE 'href="[^"]+/"' | sed -E 's/href="//; s#/"$##' \
+    | grep -E '^[0-9]+$' | sort -Vr || true
+}
+
+de_print_columns() {
+  local items=("$@") item max=0 width line="" padded i=0
+  for item in "${items[@]}"; do [ "${#item}" -gt "${max}" ] && max=${#item}; done
+  width=$((max + 2))
+  for item in "${items[@]}"; do
+    printf -v padded "%-${width}s" "${item}"
+    line+="${padded}"
+    i=$((i + 1))
+    if [ $((i % 4)) -eq 0 ]; then echo "  ${line}"; line=""; fi
+  done
+  [ -n "${line}" ] && echo "  ${line}"
+  return 0
+}
+
+# Prompts on stderr, echoes the chosen value on stdout. Entries are
+# "value|display" so the display can carry the release number.
+de_select() {
+  local label="$1"; shift
+  local entries=("$@") values=() displays=() entry input i
+  for entry in "${entries[@]}"; do
+    values+=("${entry%%|*}")
+    displays+=("${entry#*|}")
+  done
+  {
+    echo ""
+    echo -e "${CYAN}--- Available ${label}s (from download.docker.com) ---${NC}"
+    de_print_columns "${displays[@]}"
+    echo -e "${YELLOW}Type the ${label} exactly as shown (without the part in parentheses),${NC}"
+    echo -e "${YELLOW}or leave it empty to go back.${NC}"
+  } >&2
+  while true; do
+    printf '%s' "${YELLOW}${label}: ${NC}" >&2
+    read -r input < /dev/tty
+    [ -z "${input}" ] && return 1
+    for i in "${!values[@]}"; do
+      if [ "${values[$i]}" = "${input}" ]; then
+        printf '%s\n' "${input}"
+        return 0
+      fi
+    done
+    echo -e "${RED}Not in the list. Try again, or press Enter to go back.${NC}" >&2
+  done
+}
+
+de_autodetect() {
+  local id="" like=""
+  [ -r /etc/os-release ] || { echo -e "${RED}No /etc/os-release — use manual mode.${NC}"; return 1; }
+  id=$(. /etc/os-release && echo "${ID:-}")
+  like=$(. /etc/os-release && echo "${ID_LIKE:-}")
+  case "${id}" in
+    ubuntu|linuxmint|pop|elementary|zorin) DE_PKGTYPE=deb; DE_DISTRO=ubuntu ;;
+    debian|raspbian|kali)                  DE_PKGTYPE=deb; DE_DISTRO=debian ;;
+    centos|rhel|rocky|almalinux)           DE_PKGTYPE=rpm; DE_DISTRO=centos ;;
+    fedora)                                DE_PKGTYPE=rpm; DE_DISTRO=fedora ;;
+    *)
+      case "${like}" in
+        *ubuntu*)              DE_PKGTYPE=deb; DE_DISTRO=ubuntu ;;
+        *debian*)              DE_PKGTYPE=deb; DE_DISTRO=debian ;;
+        *rhel*|*centos*|*fedora*) DE_PKGTYPE=rpm; DE_DISTRO=centos ;;
+        *)
+          echo -e "${RED}Unrecognized distro '${id}' — use manual mode.${NC}"
+          return 1 ;;
+      esac ;;
+  esac
+  if [ "${DE_PKGTYPE}" = "deb" ]; then
+    DE_CODENAME=$(. /etc/os-release && echo "${VERSION_CODENAME:-}")
+    [ -n "${DE_CODENAME}" ] || DE_CODENAME=$(lsb_release -cs 2>/dev/null || true)
+    [ -n "${DE_CODENAME}" ] || { echo -e "${RED}Could not detect the codename — use manual mode.${NC}"; return 1; }
+    DE_ARCH=$(dpkg --print-architecture 2>/dev/null || echo amd64)
+    DE_LABEL="${DE_CODENAME}"
+  else
+    DE_MAJOR=$(. /etc/os-release && echo "${VERSION_ID:-}"); DE_MAJOR="${DE_MAJOR%%.*}"
+    [ -n "${DE_MAJOR}" ] || { echo -e "${RED}Could not detect the release — use manual mode.${NC}"; return 1; }
+    DE_ARCH=$(uname -m)
+    DE_LABEL="${DE_MAJOR}"
+  fi
+  echo -e "${GREEN}Detected: ${DE_DISTRO} ${DE_LABEL} (${DE_ARCH})${NC}"
+  return 0
+}
+
+de_manual() {
+  local choice list=() entries=() cn v raw
+  echo ""
+  echo -e "${BOLD}Target OS family:${NC}"
+  echo "  1) Ubuntu"
+  echo "  2) Debian"
+  echo "  3) CentOS / RHEL / Rocky / AlmaLinux"
+  echo "  4) Fedora"
+  printf '%s' "${YELLOW}Your choice [1-4]: ${NC}"
+  read -r choice < /dev/tty
+  case "${choice}" in
+    1) DE_PKGTYPE=deb; DE_DISTRO=ubuntu ;;
+    2) DE_PKGTYPE=deb; DE_DISTRO=debian ;;
+    3) DE_PKGTYPE=rpm; DE_DISTRO=centos ;;
+    4) DE_PKGTYPE=rpm; DE_DISTRO=fedora ;;
+    *) echo -e "${RED}Invalid choice.${NC}"; return 1 ;;
+  esac
+
+  if [ "${DE_PKGTYPE}" = "deb" ]; then
+    echo "Fetching available codenames for ${DE_DISTRO}..."
+    while IFS= read -r cn; do [ -n "${cn}" ] && list+=("${cn}"); done < <(de_fetch_codenames "${DE_DISTRO}")
+    if [ ${#list[@]} -eq 0 ]; then
+      echo -e "${RED}Could not reach download.docker.com (try 't' to check, or enable a proxy).${NC}"
+      return 1
+    fi
+    # Newest first, by the release number where we know it.
+    while IFS= read -r cn; do
+      entries+=("${cn}|$(de_version_label "${DE_DISTRO}" "${cn}")")
+    done < <(
+      for cn in "${list[@]}"; do
+        printf '%s\t%s\n' "$(de_raw_version "${DE_DISTRO}" "${cn}")0" "${cn}"
+      done | sort -k1,1 -Vr | cut -f2
+    )
+    DE_CODENAME=$(de_select "codename" "${entries[@]}") || return 1
+    raw=$(de_raw_version "${DE_DISTRO}" "${DE_CODENAME}")
+    DE_LABEL="${DE_CODENAME}${raw:+-${raw}}"
+    echo ""
+    echo -e "${BOLD}Architecture:${NC}  1) amd64   2) arm64   3) armhf"
+    printf '%s' "${YELLOW}Your choice [1-3]: ${NC}"
+    read -r choice < /dev/tty
+    case "${choice}" in
+      1) DE_ARCH=amd64 ;; 2) DE_ARCH=arm64 ;; 3) DE_ARCH=armhf ;;
+      *) echo -e "${RED}Invalid choice.${NC}"; return 1 ;;
+    esac
+  else
+    echo "Fetching available versions for ${DE_DISTRO}..."
+    while IFS= read -r v; do [ -n "${v}" ] && entries+=("${v}|${v}"); done < <(de_fetch_versions "${DE_DISTRO}")
+    if [ ${#entries[@]} -eq 0 ]; then
+      echo -e "${RED}Could not reach download.docker.com (try 't' to check, or enable a proxy).${NC}"
+      return 1
+    fi
+    DE_MAJOR=$(de_select "version" "${entries[@]}") || return 1
+    DE_LABEL="${DE_MAJOR}"
+    echo ""
+    echo -e "${BOLD}Architecture:${NC}  1) x86_64   2) aarch64"
+    printf '%s' "${YELLOW}Your choice [1-2]: ${NC}"
+    read -r choice < /dev/tty
+    case "${choice}" in
+      1) DE_ARCH=x86_64 ;; 2) DE_ARCH=aarch64 ;;
+      *) echo -e "${RED}Invalid choice.${NC}"; return 1 ;;
+    esac
+  fi
+  return 0
+}
+
+# Newest build of each of the five packages, parsed from the pool index.
+de_pick_newest() {
+  printf '%s' "$1" | grep -oE "$2" | sort -V | tail -1 || true
+}
+
+pack_docker_engine() {
+  local choice base index files=() f name url ok=0 failed=()
+  DE_DISTRO=""; DE_PKGTYPE=""; DE_CODENAME=""; DE_MAJOR=""; DE_ARCH=""; DE_LABEL=""
+
+  echo ""
+  echo "Which target should the packages be for?"
+  echo "  1) This machine (auto-detect)   [default]"
+  echo "  2) Choose OS, release and architecture manually"
+  printf '%s' "${YELLOW}Your choice [1-2, default 1]: ${NC}"
+  read -r choice < /dev/tty
+  case "${choice:-1}" in
+    1) de_autodetect || return 0 ;;
+    2) de_manual || return 0 ;;
+    *) echo -e "${RED}Invalid choice.${NC}"; return 0 ;;
+  esac
+
+  if [ "${DE_PKGTYPE}" = "deb" ]; then
+    base="https://download.docker.com/linux/${DE_DISTRO}/dists/${DE_CODENAME}/pool/stable/${DE_ARCH}"
+  else
+    base="https://download.docker.com/linux/${DE_DISTRO}/${DE_MAJOR}/${DE_ARCH}/stable/Packages"
+  fi
+
+  echo ""
+  echo -e "${BOLD}Fetching the package index...${NC}"
+  index=$(curl -fsSL -m 60 "${base}/" 2>/dev/null) || index=""
+  if [ -z "${index}" ]; then
+    echo -e "${RED}Could not read ${base}/${NC}"
+    echo -e "${RED}That combination may not exist on download.docker.com (wrong codename or arch),${NC}"
+    echo -e "${RED}or the host is unreachable — 't' checks that.${NC}"
+    return 0
+  fi
+
+  if [ "${DE_PKGTYPE}" = "deb" ]; then
+    files=(
+      "$(de_pick_newest "${index}" 'containerd\.io_[^"]*\.deb')"
+      "$(de_pick_newest "${index}" 'docker-ce-cli_[^"]*\.deb')"
+      "$(de_pick_newest "${index}" 'docker-ce_[^"]*\.deb')"
+      "$(de_pick_newest "${index}" 'docker-buildx-plugin_[^"]*\.deb')"
+      "$(de_pick_newest "${index}" 'docker-compose-plugin_[^"]*\.deb')"
+    )
+  else
+    files=(
+      "$(de_pick_newest "${index}" 'containerd\.io-[^"]*\.rpm')"
+      "$(de_pick_newest "${index}" 'docker-ce-cli-[^"]*\.rpm')"
+      "$(de_pick_newest "${index}" 'docker-ce-[0-9][^"]*\.rpm')"
+      "$(de_pick_newest "${index}" 'docker-buildx-plugin-[^"]*\.rpm')"
+      "$(de_pick_newest "${index}" 'docker-compose-plugin-[^"]*\.rpm')"
+    )
+  fi
+  for f in "${files[@]}"; do
+    if [ -z "${f}" ]; then
+      echo -e "${RED}The index is missing one of the five required packages — not packing a${NC}"
+      echo -e "${RED}bundle that would fail to install. Found: ${files[*]}${NC}"
+      return 0
+    fi
+  done
+
+  echo -e "Target: ${BOLD}${DE_DISTRO} ${DE_LABEL} ${DE_ARCH}${NC} (${DE_PKGTYPE})"
+  local pretty
+  for f in "${files[@]}"; do pretty+="  ${f}"$'\n'; done
+  printf '%s' "${pretty}"
+  confirm "Download these 5 package(s) now?" || { echo "Skipped."; return 0; }
+
+  local staging bundle
+  staging=$(mktemp -d)
+  bundle="${staging}/pkg-pack"
+  mkdir -p "${bundle}/docker-engine"
+
+  for name in "${files[@]}"; do
+    printf '  %-64s ' "${name}"
+    if curl -fL -m 600 --retry 2 --retry-delay 2 -s "${base}/${name}" -o "${bundle}/docker-engine/${name}"; then
+      echo -e "${GREEN}ok${NC}"
+      ok=$((ok + 1))
+    else
+      echo -e "${RED}failed${NC}"
+      rm -f "${bundle}/docker-engine/${name}"
+      failed+=("${name}")
+    fi
+  done
+
+  while [ ${#failed[@]} -gt 0 ]; do
+    echo -e "${YELLOW}${#failed[@]} package(s) failed to download: ${failed[*]}${NC}"
+    confirm "Retry these ${#failed[@]}?" || break
+    local retry=("${failed[@]}")
+    failed=()
+    for name in "${retry[@]}"; do
+      printf '  %-64s ' "${name}"
+      if curl -fL -m 600 --retry 2 --retry-delay 2 -s "${base}/${name}" -o "${bundle}/docker-engine/${name}"; then
+        echo -e "${GREEN}ok${NC}"
+        ok=$((ok + 1))
+      else
+        echo -e "${RED}failed${NC}"
+        rm -f "${bundle}/docker-engine/${name}"
+        failed+=("${name}")
+      fi
+    done
+  done
+
+  if [ ${#failed[@]} -gt 0 ]; then
+    echo -e "${YELLOW}Docker needs all five packages; a partial bundle won't install.${NC}"
+    rm -rf "${staging}"
+    echo "Skipped."
+    return 0
+  fi
+
+  {
+    echo "created=${TIMESTAMP}"
+    echo "type=docker-engine"
+    echo "distro=${DE_DISTRO} ${DE_LABEL}"
+    echo "pkgtype=${DE_PKGTYPE}"
+    echo "arch=${DE_ARCH}"
+    echo "pkg_count=${ok}"
+  } > "${bundle}/manifest"
+
+  local out="${OUT_DIR}/pkg-pack-docker-engine-${DE_DISTRO}-${DE_LABEL}-${DE_ARCH}-${TIMESTAMP}.tar.gz"
+  tar czf "${out}" -C "${staging}" pkg-pack
+  rm -rf "${staging}"
+  echo ""
+  echo -e "${GREEN}>>> Bundle written to ${out} ($(du -h "${out}" | cut -f1)) — ${ok} package(s).${NC}"
+  echo "Move it to the offline machine and run this script there (Unpack a bundle)."
+}
+
 read_bundle_path() {
   local path
   printf '%s' "${YELLOW}Path to the bundle (.tar.gz): ${NC}" >&2
@@ -404,6 +730,60 @@ unpack_bundle() {
         return 0
       fi
       ;;
+    docker-engine)
+      local de_type de_arch de_distro count
+      de_type=$(mget "${mf}" pkgtype)
+      de_arch=$(mget "${mf}" arch)
+      de_distro=$(mget "${mf}" distro)
+      count=$(find "${tmp}/pkg-pack/docker-engine" -name '*.deb' -o -name '*.rpm' 2>/dev/null | wc -l)
+      if [ "${count}" -eq 0 ]; then
+        echo -e "${RED}No packages inside the bundle.${NC}"
+        rm -rf "${tmp}"
+        return 0
+      fi
+      echo -e "${YELLOW}These packages were built for ${de_distro} / ${de_arch}. Installing them on a${NC}"
+      echo -e "${YELLOW}different release or architecture will fail — check the manifest above.${NC}"
+      if [ "${de_type}" = "deb" ]; then
+        if ! command -v dpkg &>/dev/null; then
+          echo -e "${RED}This is a .deb bundle but this machine has no dpkg.${NC}"
+          rm -rf "${tmp}"
+          return 0
+        fi
+        confirm "Install ${count} .deb file(s) with sudo dpkg -i?" || { rm -rf "${tmp}"; echo "Skipped."; return 0; }
+        if sudo dpkg -i "${tmp}"/pkg-pack/docker-engine/*.deb; then
+          echo -e "${GREEN}>>> Docker Engine installed. Try: sudo docker run hello-world${NC}"
+        else
+          echo -e "${YELLOW}dpkg reported errors. Re-running it once often resolves ordering issues:${NC}"
+          echo "  sudo dpkg -i ${tmp}/pkg-pack/docker-engine/*.deb"
+          echo "Temp files kept at ${tmp} for that reason — remove it manually when done."
+          return 0
+        fi
+      else
+        # dnf/yum resolve install order themselves; rpm is the last resort.
+        local rpm_cmd=""
+        for c in dnf yum; do command -v "${c}" &>/dev/null && { rpm_cmd="${c}"; break; }; done
+        if [ -z "${rpm_cmd}" ] && command -v rpm &>/dev/null; then rpm_cmd="rpm"; fi
+        if [ -z "${rpm_cmd}" ]; then
+          echo -e "${RED}This is an .rpm bundle but this machine has no dnf/yum/rpm.${NC}"
+          rm -rf "${tmp}"
+          return 0
+        fi
+        confirm "Install ${count} .rpm file(s) with sudo ${rpm_cmd}?" || { rm -rf "${tmp}"; echo "Skipped."; return 0; }
+        local rc=0
+        if [ "${rpm_cmd}" = "rpm" ]; then
+          sudo rpm -Uvh "${tmp}"/pkg-pack/docker-engine/*.rpm || rc=$?
+        else
+          sudo "${rpm_cmd}" install -y --disablerepo='*' "${tmp}"/pkg-pack/docker-engine/*.rpm || rc=$?
+        fi
+        if [ "${rc}" -eq 0 ]; then
+          echo -e "${GREEN}>>> Docker Engine installed. Try: sudo docker run hello-world${NC}"
+        else
+          echo -e "${YELLOW}Install reported errors — temp files kept at ${tmp} so you can retry:${NC}"
+          echo "  sudo ${rpm_cmd} install ${tmp}/pkg-pack/docker-engine/*.rpm"
+          return 0
+        fi
+      fi
+      ;;
     docker)
       if [ -z "${DOCKER_CMD}" ]; then
         echo -e "${RED}This is a Docker bundle but docker is not installed here.${NC}"
@@ -466,6 +846,8 @@ test_menu() {
   echo -e "${CYAN}Docker registry (for 'Pack Docker images'):${NC}"
   probe "https://registry-1.docker.io/v2/"
   probe "https://auth.docker.io/"
+  echo -e "${CYAN}Docker package repo (for 'Pack Docker Engine packages'):${NC}"
+  probe "https://download.docker.com/linux/"
   echo -e "${CYAN}APT mirrors from your sources (for 'Pack APT packages'):${NC}"
   local m found=0
   while IFS= read -r m; do
@@ -480,20 +862,22 @@ while true; do
   echo ""
   echo -e "${BOLD}${CYAN}Pkg Pack${NC}"
   echo -e "${CYAN}========${NC}"
-  echo "1) Pack APT packages       (connected machine)"
-  echo "2) Pack Docker images      (connected machine)"
-  echo "3) Unpack a bundle         (offline machine)"
-  echo "4) Inspect a bundle"
+  echo "1) Pack APT packages           (connected machine)"
+  echo "2) Pack Docker images          (connected machine)"
+  echo "3) Pack Docker Engine packages (connected machine)"
+  echo "4) Unpack a bundle             (offline machine)"
+  echo "5) Inspect a bundle"
   echo "t) Test source reachability"
   echo "0) Exit"
-  printf '%s' "${YELLOW}Your choice [0-4, t]: ${NC}"
+  printf '%s' "${YELLOW}Your choice [0-5, t]: ${NC}"
   read -r MAIN_CHOICE < /dev/tty
 
   case "${MAIN_CHOICE}" in
     1) pack_apt || true ;;
     2) pack_docker || true ;;
-    3) unpack_bundle || true ;;
-    4) inspect_bundle || true ;;
+    3) pack_docker_engine || true ;;
+    4) unpack_bundle || true ;;
+    5) inspect_bundle || true ;;
     t|T) test_menu || true ;;
     0) echo "Bye."; exit 0 ;;
     *) echo -e "${RED}Invalid choice.${NC}" ;;

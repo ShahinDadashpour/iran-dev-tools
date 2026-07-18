@@ -36,6 +36,10 @@ M2_FILE="${HOME}/.m2/settings.xml"
 BACKUP_DIR="${HOME}/.android-fix-backups"
 PROPS_MARK_S="# >>> android-fix proxy >>>"
 PROPS_MARK_E="# <<< android-fix proxy <<<"
+# proxy-switch manages the same file with its own markers — recognize and
+# replace/remove its block too, so the two scripts stay in sync.
+PROPS_PS_MARK_S="# >>> proxy-switch gradle >>>"
+PROPS_PS_MARK_E="# <<< proxy-switch gradle <<<"
 WRAPPER_OFFICIAL="services.gradle.org/distributions"
 MAVEN_MIRRORS=(
   "Kargadan|https://mirror.kargadan.ir/repository/maven-central-group/"
@@ -151,7 +155,7 @@ show_status() {
   else
     echo "  Gradle mirrors (init script):  not installed"
   fi
-  if grep -qF "${PROPS_MARK_S}" "${PROPS_FILE}" 2>/dev/null; then
+  if [ -n "$(sed -n 's/^systemProp.https.proxyHost=\(.*\)$/\1/p' "${PROPS_FILE}" 2>/dev/null | head -1)" ]; then
     echo -e "  Gradle proxy:                  ${GREEN}on${NC}  ($(sed -n 's/^systemProp.https.proxyHost=\(.*\)$/\1/p' "${PROPS_FILE}" | head -1):$(sed -n 's/^systemProp.https.proxyPort=\(.*\)$/\1/p' "${PROPS_FILE}" | head -1))"
   else
     echo "  Gradle proxy:                  off"
@@ -330,7 +334,7 @@ proxy_on() {
   fi
   mkdir -p "$(dirname "${PROPS_FILE}")"
   touch "${PROPS_FILE}"
-  sed -i.bak "\|^${PROPS_MARK_S}\$|,\|^${PROPS_MARK_E}\$|d" "${PROPS_FILE}"
+  sed -i.bak "\|^${PROPS_MARK_S}\$|,\|^${PROPS_MARK_E}\$|d; \|^${PROPS_PS_MARK_S}\$|,\|^${PROPS_PS_MARK_E}\$|d" "${PROPS_FILE}"
   rm -f "${PROPS_FILE}.bak"
   {
     printf '%s\n' "${PROPS_MARK_S}"
@@ -350,11 +354,15 @@ proxy_on() {
 }
 
 proxy_off() {
-  if ! grep -qF "${PROPS_MARK_S}" "${PROPS_FILE}" 2>/dev/null; then
-    echo -e "${GREEN}Gradle proxy is not set.${NC}"
+  if ! grep -qE "^(${PROPS_MARK_S}|${PROPS_PS_MARK_S})\$" "${PROPS_FILE}" 2>/dev/null; then
+    if grep -q '^systemProp.https.proxyHost=' "${PROPS_FILE}" 2>/dev/null; then
+      echo -e "${YELLOW}Gradle proxy lines exist in ${PROPS_FILE} but weren't added by android-fix or proxy-switch — remove them manually.${NC}"
+    else
+      echo -e "${GREEN}Gradle proxy is not set.${NC}"
+    fi
     return 0
   fi
-  sed -i.bak "\|^${PROPS_MARK_S}\$|,\|^${PROPS_MARK_E}\$|d" "${PROPS_FILE}"
+  sed -i.bak "\|^${PROPS_MARK_S}\$|,\|^${PROPS_MARK_E}\$|d; \|^${PROPS_PS_MARK_S}\$|,\|^${PROPS_PS_MARK_E}\$|d" "${PROPS_FILE}"
   rm -f "${PROPS_FILE}.bak"
   echo -e "${GREEN}Gradle proxy removed. If a Gradle daemon is running: ./gradlew --stop${NC}"
 }

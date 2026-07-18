@@ -3,9 +3,9 @@
 # =============================================================================
 # Iran Dev Tools — unified dispatcher for the tools in this repo.
 # Fetches each tool fresh from GitHub and runs it with the right privileges:
-# Docker Installer and Network Helper get sudo when needed; Dev Mirrors and
-# Android Fix run as the regular (non-root) user so they write per-user
-# config, not root's.
+# Docker Installer and Network Helper get sudo when needed; Dev Mirrors,
+# Android Fix and Proxy Switch run as the regular (non-root) user so they
+# write per-user config, not root's.
 # Bash/Linux only. Usage:
 #   curl -fsSL https://raw.githubusercontent.com/ShahinDadashpour/iran-dev-tools/main/run.sh | bash
 # =============================================================================
@@ -90,19 +90,21 @@ while true; do
   echo ""
   echo -e "${BOLD}${CYAN}Iran Dev Tools${NC}"
   echo -e "${CYAN}===============${NC}"
-  echo "1) Docker Installer  (sudo)"
-  echo "2) Network Helper    (sudo)"
-  echo "3) Dev Mirrors       (per-user, no root)"
-  echo "4) Android Fix       (per-user, no root)"
+  echo "1) Proxy Switch      (per-user, no root)"
+  echo "2) Dev Mirrors       (per-user, no root)"
+  echo "3) Android Fix       (per-user, no root)"
+  echo "4) Network Helper    (sudo)"
+  echo "5) Docker Installer  (sudo)"
   echo "0) Exit"
-  printf '%s' "${YELLOW}Your choice [0-4]: ${NC}"
+  printf '%s' "${YELLOW}Your choice [0-5]: ${NC}"
   read -r CHOICE < /dev/tty
 
   case "${CHOICE}" in
-    1) run_root_tool "Docker Installer" "docker-installer/install-docker.sh" ;;
-    2) run_root_tool "Network Helper" "network-helper/iran-network-helper.sh" ;;
-    3) run_user_tool "Dev Mirrors" "dev-mirrors/iran-dev-mirrors.sh" ;;
-    4) run_user_tool "Android Fix" "android-fix/android-fix.sh" ;;
+    1) run_user_tool "Proxy Switch" "proxy-switcher/proxy-switch.sh" ;;
+    2) run_user_tool "Dev Mirrors" "dev-mirrors/iran-dev-mirrors.sh" ;;
+    3) run_user_tool "Android Fix" "android-fix/android-fix.sh" ;;
+    4) run_root_tool "Network Helper" "network-helper/iran-network-helper.sh" ;;
+    5) run_root_tool "Docker Installer" "docker-installer/install-docker.sh" ;;
     0) echo "Bye."; exit 0 ;;
     *) echo -e "${RED}Invalid choice.${NC}" ;;
   esac

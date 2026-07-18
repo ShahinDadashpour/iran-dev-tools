@@ -1,19 +1,19 @@
 # Iran Dev Tools
 
-Self-contained scripts for the everyday pain points of developing on Iranian networks: Docker installs, DNS, APT mirrors, package manager registries, and Gradle/Android/Flutter builds.
+Self-contained scripts for the everyday pain points of developing on Iranian networks: proxies, DNS, APT mirrors, package manager registries, Docker installs, and Gradle/Android/Flutter builds.
 
 Unlike static mirror lists, these scripts detect your system, benchmark the options, and apply the fix themselves.
 
 ## Quick start
 
-One menu to reach all four tools — it fetches and runs each one with the right privileges (sudo only when actually needed, Dev Mirrors and Android Fix as your regular user):
+One menu to reach all five tools — it fetches and runs each one with the right privileges (sudo only when actually needed, Proxy Switch, Dev Mirrors and Android Fix as your regular user):
 
 **Linux/macOS:**
 ```bash
 curl -fsSL https://raw.githubusercontent.com/ShahinDadashpour/iran-dev-tools/main/run.sh | bash
 ```
 
-**Windows (PowerShell) — covers Dev Mirrors and Android Fix, the two tools with Windows versions:**
+**Windows (PowerShell) — covers Proxy Switch, Dev Mirrors and Android Fix, the tools with Windows versions:**
 ```powershell
 irm https://raw.githubusercontent.com/ShahinDadashpour/iran-dev-tools/main/run.ps1 | iex
 ```
@@ -26,16 +26,23 @@ Or run any tool on its own with the commands below.
 
 ## Tools
 
-### [Docker Installer](./docker-installer)
-Installs Docker Engine + Compose + Buildx on Debian/Ubuntu/CentOS/Fedora. Choice of Iranian registry mirrors, optional log rotation and live-restore.
+Listed roughly by how often you'll reach for them — the everyday per-user tools first, one-time machine setup last.
+
+### [Proxy Switch](./proxy-switcher)
+One place to turn a local proxy (v2rayN, Nekoray, Clash, ...) on or off for every dev tool: shell environment, git, npm, pip, yarn, VS Code, Gradle, Maven, any installed JetBrains IDE/Android Studio, SSH (github.com/gitlab.com/etc, needs ncat or corkscrew), apt/dnf/yum (whichever is present), the Docker client/daemon, and on Windows also NuGet and the WinINET system proxy. Detects the proxy by scanning common ports and verifying each with a real request. No root/admin needed; sudo (or, on Windows, nothing) is only requested for the package-manager and Docker daemon steps.
+
+**Linux/macOS:**
 ```bash
-curl -fsSL https://raw.githubusercontent.com/ShahinDadashpour/iran-dev-tools/main/docker-installer/install-docker.sh | sudo bash
+curl -fsSL https://raw.githubusercontent.com/ShahinDadashpour/iran-dev-tools/main/proxy-switcher/proxy-switch.sh | bash
 ```
 
-### [Network Helper](./network-helper)
-Benchmarks and switches between DNS providers (anti-sanction, ISP, national, international), manages Iranian APT mirrors, tests real connectivity and separates filtered from refused.
-```bash
-curl -fsSL https://raw.githubusercontent.com/ShahinDadashpour/iran-dev-tools/main/network-helper/iran-network-helper.sh | sudo bash
+**Windows (PowerShell):**
+```powershell
+irm https://raw.githubusercontent.com/ShahinDadashpour/iran-dev-tools/main/proxy-switcher/proxy-switch.ps1 | iex
+```
+```cmd
+:: From cmd.exe
+powershell -Command "irm https://raw.githubusercontent.com/ShahinDadashpour/iran-dev-tools/main/proxy-switcher/proxy-switch.ps1 | iex"
 ```
 
 ### [Dev Mirrors](./dev-mirrors)
@@ -70,6 +77,18 @@ irm https://raw.githubusercontent.com/ShahinDadashpour/iran-dev-tools/main/andro
 ```cmd
 :: From cmd.exe
 powershell -Command "irm https://raw.githubusercontent.com/ShahinDadashpour/iran-dev-tools/main/android-fix/android-fix.ps1 | iex"
+```
+
+### [Network Helper](./network-helper)
+Benchmarks and switches between DNS providers (anti-sanction, ISP, national, international), manages Iranian APT mirrors, tests real connectivity and separates filtered from refused.
+```bash
+curl -fsSL https://raw.githubusercontent.com/ShahinDadashpour/iran-dev-tools/main/network-helper/iran-network-helper.sh | sudo bash
+```
+
+### [Docker Installer](./docker-installer)
+Installs Docker Engine + Compose + Buildx on Debian/Ubuntu/CentOS/Fedora. Choice of Iranian registry mirrors, optional log rotation and live-restore.
+```bash
+curl -fsSL https://raw.githubusercontent.com/ShahinDadashpour/iran-dev-tools/main/docker-installer/install-docker.sh | sudo bash
 ```
 
 ## Requirements

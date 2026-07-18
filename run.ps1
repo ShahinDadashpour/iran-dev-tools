@@ -1,6 +1,6 @@
 <#
 Iran Dev Tools - unified dispatcher for the tools in this repo (Windows).
-Fetches each tool fresh from GitHub and runs it. Both tools currently in this
+Fetches each tool fresh from GitHub and runs it. All tools currently in this
 dispatcher are user-level (no admin rights needed).
 Usage:
   irm https://raw.githubusercontent.com/ShahinDadashpour/iran-dev-tools/main/run.ps1 | iex
@@ -40,14 +40,16 @@ while ($true) {
     Write-Host ""
     Write-Host "Iran Dev Tools" -ForegroundColor Cyan
     Write-Host "===============" -ForegroundColor Cyan
-    Write-Host "1) Dev Mirrors  (per-user, no admin)"
-    Write-Host "2) Android Fix  (per-user, no admin)"
+    Write-Host "1) Proxy Switch   (per-user, no admin)"
+    Write-Host "2) Dev Mirrors    (per-user, no admin)"
+    Write-Host "3) Android Fix    (per-user, no admin)"
     Write-Host "0) Exit"
-    $choice = Read-Host "Your choice [0-2]"
+    $choice = Read-Host "Your choice [0-3]"
 
     switch ($choice) {
-        "1" { Invoke-Tool "Dev Mirrors" "dev-mirrors/iran-dev-mirrors.ps1" }
-        "2" { Invoke-Tool "Android Fix" "android-fix/android-fix.ps1" }
+        "1" { Invoke-Tool "Proxy Switch" "proxy-switcher/proxy-switch.ps1" }
+        "2" { Invoke-Tool "Dev Mirrors" "dev-mirrors/iran-dev-mirrors.ps1" }
+        "3" { Invoke-Tool "Android Fix" "android-fix/android-fix.ps1" }
         "0" { Write-Host "Bye."; exit }
         default { Write-Host "Invalid choice." -ForegroundColor Red }
     }

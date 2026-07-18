@@ -18,6 +18,10 @@ $M2File    = "$env:USERPROFILE\.m2\settings.xml"
 $BackupDir = "$env:USERPROFILE\.android-fix-backups"
 $PropsMarkS = "# >>> android-fix proxy >>>"
 $PropsMarkE = "# <<< android-fix proxy <<<"
+# proxy-switch manages the same file with its own markers - recognize and
+# replace/remove its block too, so the two scripts stay in sync.
+$PropsPsMarkS = "# >>> proxy-switch gradle >>>"
+$PropsPsMarkE = "# <<< proxy-switch gradle <<<"
 $WrapperOfficial = "services.gradle.org/distributions"
 $MavenMirrors = @(
     @{ Name = 'Kargadan'; Url = 'https://mirror.kargadan.ir/repository/maven-central-group/' }
@@ -103,7 +107,15 @@ function Restore-Backup {
 
 function Test-ProxyBlockInstalled {
     if (-not (Test-Path $PropsFile)) { return $false }
-    return [bool](Select-String -Path $PropsFile -Pattern ([regex]::Escape($PropsMarkS)) -Quiet)
+    if (Select-String -Path $PropsFile -SimpleMatch $PropsMarkS -Quiet) { return $true }
+    return [bool](Select-String -Path $PropsFile -SimpleMatch $PropsPsMarkS -Quiet)
+}
+
+function Get-GradleProxyHostLine {
+    # Marker-independent: report the actual systemProp line, whoever set it
+    # (this script, proxy-switch, or by hand).
+    if (-not (Test-Path $PropsFile)) { return $null }
+    Select-String -Path $PropsFile -Pattern '^systemProp\.https\.proxyHost=(.*)$' | Select-Object -First 1
 }
 
 function Show-Status {
@@ -114,9 +126,10 @@ function Show-Status {
     } else {
         Write-Host "  Gradle mirrors (init script):  not installed"
     }
-    if (Test-ProxyBlockInstalled) {
-        $hostLine = (Select-String -Path $PropsFile -Pattern '^systemProp\.https\.proxyHost=(.*)$').Matches.Groups[1].Value
-        $portLine = (Select-String -Path $PropsFile -Pattern '^systemProp\.https\.proxyPort=(.*)$').Matches.Groups[1].Value
+    $proxyLine = Get-GradleProxyHostLine
+    if ($proxyLine) {
+        $hostLine = $proxyLine.Matches.Groups[1].Value
+        $portLine = (Select-String -Path $PropsFile -Pattern '^systemProp\.https\.proxyPort=(.*)$' | Select-Object -First 1).Matches.Groups[1].Value
         Write-Host "  Gradle proxy:                  on  ($hostLine`:$portLine)" -ForegroundColor Green
     } else {
         Write-Host "  Gradle proxy:                  off"
@@ -356,8 +369,8 @@ function Remove-ProxyBlock {
     $out = @()
     $skip = $false
     foreach ($line in $lines) {
-        if ($line -eq $PropsMarkS) { $skip = $true; continue }
-        if ($line -eq $PropsMarkE) { $skip = $false; continue }
+        if ($line -eq $PropsMarkS -or $line -eq $PropsPsMarkS) { $skip = $true; continue }
+        if ($line -eq $PropsMarkE -or $line -eq $PropsPsMarkE) { $skip = $false; continue }
         if (-not $skip) { $out += $line }
     }
     [System.IO.File]::WriteAllLines($PropsFile, [string[]]$out)
@@ -399,7 +412,11 @@ function Enable-GradleProxy {
 
 function Disable-GradleProxy {
     if (-not (Test-ProxyBlockInstalled)) {
-        Write-Host "Gradle proxy is not set." -ForegroundColor Green
+        if (Get-GradleProxyHostLine) {
+            Write-Host "Gradle proxy lines exist in $PropsFile but weren't added by android-fix or proxy-switch - remove them manually." -ForegroundColor Yellow
+        } else {
+            Write-Host "Gradle proxy is not set." -ForegroundColor Green
+        }
         return
     }
     Remove-ProxyBlock

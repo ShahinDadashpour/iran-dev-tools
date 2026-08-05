@@ -43,13 +43,15 @@ while ($true) {
     Write-Host "1) Proxy Switch   (per-user, no admin)"
     Write-Host "2) Dev Mirrors    (per-user, no admin)"
     Write-Host "3) Android Fix    (per-user, no admin)"
+    Write-Host "4) Get            (per-user, no admin)"
     Write-Host "0) Exit"
-    $choice = Read-Host "Your choice [0-3]"
+    $choice = Read-Host "Your choice [0-4]"
 
     switch ($choice) {
         "1" { Invoke-Tool "Proxy Switch" "proxy-switcher/proxy-switch.ps1" }
         "2" { Invoke-Tool "Dev Mirrors" "dev-mirrors/iran-dev-mirrors.ps1" }
         "3" { Invoke-Tool "Android Fix" "android-fix/android-fix.ps1" }
+        "4" { Invoke-Tool "Get" "get/get.ps1" }
         "0" { Write-Host "Bye."; exit }
         default { Write-Host "Invalid choice." -ForegroundColor Red }
     }

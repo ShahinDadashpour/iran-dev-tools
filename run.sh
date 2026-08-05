@@ -93,20 +93,22 @@ while true; do
   echo "1) Proxy Switch      (per-user, no root)"
   echo "2) Dev Mirrors       (per-user, no root)"
   echo "3) Android Fix       (per-user, no root)"
-  echo "4) Pkg Pack          (per-user; sudo only to install)"
-  echo "5) Network Helper    (sudo)"
-  echo "6) Docker Installer  (sudo)"
+  echo "4) Get               (per-user, no root)"
+  echo "5) Pkg Pack          (per-user; sudo only to install)"
+  echo "6) Network Helper    (sudo)"
+  echo "7) Docker Installer  (sudo)"
   echo "0) Exit"
-  printf '%s' "${YELLOW}Your choice [0-6]: ${NC}"
+  printf '%s' "${YELLOW}Your choice [0-7]: ${NC}"
   read -r CHOICE < /dev/tty
 
   case "${CHOICE}" in
     1) run_user_tool "Proxy Switch" "proxy-switcher/proxy-switch.sh" ;;
     2) run_user_tool "Dev Mirrors" "dev-mirrors/iran-dev-mirrors.sh" ;;
     3) run_user_tool "Android Fix" "android-fix/android-fix.sh" ;;
-    4) run_user_tool "Pkg Pack" "pkg-pack/pkg-pack.sh" ;;
-    5) run_root_tool "Network Helper" "network-helper/iran-network-helper.sh" ;;
-    6) run_root_tool "Docker Installer" "docker-installer/install-docker.sh" ;;
+    4) run_user_tool "Get" "get/get.sh" ;;
+    5) run_user_tool "Pkg Pack" "pkg-pack/pkg-pack.sh" ;;
+    6) run_root_tool "Network Helper" "network-helper/iran-network-helper.sh" ;;
+    7) run_root_tool "Docker Installer" "docker-installer/install-docker.sh" ;;
     0) echo "Bye."; exit 0 ;;
     *) echo -e "${RED}Invalid choice.${NC}" ;;
   esac

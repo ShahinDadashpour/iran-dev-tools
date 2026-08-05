@@ -6,14 +6,14 @@ Unlike static mirror lists, these scripts detect your system, benchmark the opti
 
 ## Quick start
 
-One menu to reach all six tools — it fetches and runs each one with the right privileges (sudo only when actually needed; everything except Network Helper and Docker Installer runs as your regular user):
+One menu to reach all seven tools — it fetches and runs each one with the right privileges (sudo only when actually needed; everything except Network Helper and Docker Installer runs as your regular user):
 
 **Linux/macOS:**
 ```bash
 curl -fsSL https://raw.githubusercontent.com/ShahinDadashpour/iran-dev-tools/main/run.sh | bash
 ```
 
-**Windows (PowerShell) — covers Proxy Switch, Dev Mirrors and Android Fix, the tools with Windows versions:**
+**Windows (PowerShell) — covers Proxy Switch, Dev Mirrors, Android Fix, and Get, the tools with Windows versions:**
 ```powershell
 irm https://raw.githubusercontent.com/ShahinDadashpour/iran-dev-tools/main/run.ps1 | iex
 ```
@@ -77,6 +77,23 @@ irm https://raw.githubusercontent.com/ShahinDadashpour/iran-dev-tools/main/andro
 ```cmd
 :: From cmd.exe
 powershell -Command "irm https://raw.githubusercontent.com/ShahinDadashpour/iran-dev-tools/main/android-fix/android-fix.ps1 | iex"
+```
+
+### [Get](./get)
+Downloads the latest version of common dev tools in one command — Node.js (true LTS), Go, Java/Maven/Gradle, IDEs (IntelliJ/PhpStorm/WebStorm/Android Studio/Zed/Cursor), browsers, database and API clients (DBeaver, MongoDB Compass, Postman, Bruno, Insomnia), proxy apps, CLI tools, and more, grouped by category. Resolves the newest release from each official source, resumable downloads, and verifies the official checksum where one is published (otherwise prints the SHA-256). Sources that reject Iranian IPs are marked, and downloads honor your proxy environment. Downloads only — installs nothing.
+
+**Linux/macOS:**
+```bash
+curl -fsSL https://raw.githubusercontent.com/ShahinDadashpour/iran-dev-tools/main/get/get.sh | bash
+```
+
+**Windows (PowerShell):**
+```powershell
+irm https://raw.githubusercontent.com/ShahinDadashpour/iran-dev-tools/main/get/get.ps1 | iex
+```
+```cmd
+:: From cmd.exe
+powershell -Command "irm https://raw.githubusercontent.com/ShahinDadashpour/iran-dev-tools/main/get/get.ps1 | iex"
 ```
 
 ### [Pkg Pack](./pkg-pack)

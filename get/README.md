@@ -6,27 +6,27 @@ Download the latest version of common dev tools in one command — Node.js, Go, 
 
 **Linux/macOS:**
 ```bash
-curl -fsSL https://raw.githubusercontent.com/ShahinDadashpour/iran-dev-tools/main/get/get.sh | bash
+curl -fsSL https://raw.githubusercontent.com/miladagh/iran-dev-tools-plus/main/get/get.sh | bash
 ```
 
 **Windows (PowerShell):**
 ```powershell
-irm https://raw.githubusercontent.com/ShahinDadashpour/iran-dev-tools/main/get/get.ps1 | iex
+irm https://raw.githubusercontent.com/miladagh/iran-dev-tools-plus/main/get/get.ps1 | iex
 ```
 ```cmd
 :: From cmd.exe
-powershell -Command "irm https://raw.githubusercontent.com/ShahinDadashpour/iran-dev-tools/main/get/get.ps1 | iex"
+powershell -Command "irm https://raw.githubusercontent.com/miladagh/iran-dev-tools-plus/main/get/get.ps1 | iex"
 ```
 
 Prefer to download and review the script first?
 ```bash
 # Linux/macOS
-curl -fsSL https://raw.githubusercontent.com/ShahinDadashpour/iran-dev-tools/main/get/get.sh -o get.sh
+curl -fsSL https://raw.githubusercontent.com/miladagh/iran-dev-tools-plus/main/get/get.sh -o get.sh
 bash get.sh
 ```
 ```powershell
 # Windows — local .ps1 files are blocked by default (ExecutionPolicy), so bypass it for this one run:
-irm https://raw.githubusercontent.com/ShahinDadashpour/iran-dev-tools/main/get/get.ps1 -OutFile get.ps1
+irm https://raw.githubusercontent.com/miladagh/iran-dev-tools-plus/main/get/get.ps1 -OutFile get.ps1
 powershell -ExecutionPolicy Bypass -File get.ps1
 ```
 ```cmd

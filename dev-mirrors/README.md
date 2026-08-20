@@ -8,27 +8,27 @@ Multiple mirror providers (**Liara**, **Runflare**, **ParsPack**, **PardisCo**, 
 
 **Linux/macOS:**
 ```bash
-curl -fsSL https://raw.githubusercontent.com/ShahinDadashpour/iran-dev-tools/main/dev-mirrors/iran-dev-mirrors.sh | bash
+curl -fsSL https://raw.githubusercontent.com/miladagh/iran-dev-tools-plus/main/dev-mirrors/iran-dev-mirrors.sh | bash
 ```
 
 **Windows (PowerShell):**
 ```powershell
-irm https://raw.githubusercontent.com/ShahinDadashpour/iran-dev-tools/main/dev-mirrors/iran-dev-mirrors.ps1 | iex
+irm https://raw.githubusercontent.com/miladagh/iran-dev-tools-plus/main/dev-mirrors/iran-dev-mirrors.ps1 | iex
 ```
 ```cmd
 :: From cmd.exe
-powershell -Command "irm https://raw.githubusercontent.com/ShahinDadashpour/iran-dev-tools/main/dev-mirrors/iran-dev-mirrors.ps1 | iex"
+powershell -Command "irm https://raw.githubusercontent.com/miladagh/iran-dev-tools-plus/main/dev-mirrors/iran-dev-mirrors.ps1 | iex"
 ```
 
 Prefer to download and review the script first?
 ```bash
 # Linux/macOS
-curl -fsSL https://raw.githubusercontent.com/ShahinDadashpour/iran-dev-tools/main/dev-mirrors/iran-dev-mirrors.sh -o iran-dev-mirrors.sh
+curl -fsSL https://raw.githubusercontent.com/miladagh/iran-dev-tools-plus/main/dev-mirrors/iran-dev-mirrors.sh -o iran-dev-mirrors.sh
 bash iran-dev-mirrors.sh
 ```
 ```powershell
 # Windows — local .ps1 files are blocked by default (ExecutionPolicy), so bypass it for this one run:
-irm https://raw.githubusercontent.com/ShahinDadashpour/iran-dev-tools/main/dev-mirrors/iran-dev-mirrors.ps1 -OutFile iran-dev-mirrors.ps1
+irm https://raw.githubusercontent.com/miladagh/iran-dev-tools-plus/main/dev-mirrors/iran-dev-mirrors.ps1 -OutFile iran-dev-mirrors.ps1
 powershell -ExecutionPolicy Bypass -File iran-dev-mirrors.ps1
 ```
 ```cmd

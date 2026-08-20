@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
 
 # =============================================================================
-# Iran Dev Tools — unified dispatcher for the tools in this repo.
+# Iran Dev Tools Plus — unified dispatcher for the tools in this repo.
 # Fetches each tool fresh from GitHub and runs it with the right privileges:
-# Docker Installer and Network Helper get sudo when needed; every other tool
+# the machine-level tools get sudo when needed; every other tool
 # runs as the regular (non-root) user so it writes per-user config, not root's
 # (Pkg Pack still escalates internally with sudo only for the install step).
 # Bash/Linux only. Usage:
-#   curl -fsSL https://raw.githubusercontent.com/ShahinDadashpour/iran-dev-tools/main/run.sh | bash
+#   curl -fsSL https://raw.githubusercontent.com/miladagh/iran-dev-tools-plus/main/run.sh | bash
 # =============================================================================
 
 set -euo pipefail
@@ -19,7 +19,7 @@ CYAN=$'\033[0;36m'
 BOLD=$'\033[1m'
 NC=$'\033[0m'
 
-BASE_URL="https://raw.githubusercontent.com/ShahinDadashpour/iran-dev-tools/main"
+BASE_URL="https://raw.githubusercontent.com/miladagh/iran-dev-tools-plus/main"
 
 if [ ! -r /dev/tty ]; then
   echo "No terminal (/dev/tty) available for interactive input. Run this script"
@@ -88,17 +88,20 @@ run_user_tool() {
 
 while true; do
   echo ""
-  echo -e "${BOLD}${CYAN}Iran Dev Tools${NC}"
-  echo -e "${CYAN}===============${NC}"
-  echo "1) Proxy Switch      (per-user, no root)"
-  echo "2) Dev Mirrors       (per-user, no root)"
-  echo "3) Android Fix       (per-user, no root)"
-  echo "4) Get               (per-user, no root)"
-  echo "5) Pkg Pack          (per-user; sudo only to install)"
-  echo "6) Network Helper    (sudo)"
-  echo "7) Docker Installer  (sudo)"
-  echo "0) Exit"
-  printf '%s' "${YELLOW}Your choice [0-7]: ${NC}"
+  echo -e "${BOLD}${CYAN}Iran Dev Tools Plus${NC}"
+  echo -e "${CYAN}===================${NC}"
+  echo " 1) Proxy Switch      (per-user, no root)"
+  echo " 2) Dev Mirrors       (per-user, no root)"
+  echo " 3) Android Fix       (per-user, no root)"
+  echo " 4) Get               (per-user, no root)"
+  echo " 5) Pkg Pack          (per-user; sudo only to install)"
+  echo " 6) DNS Doctor        (test as user; sudo only to apply)"
+  echo " 7) Mirror Manager    (sudo)"
+  echo " 8) Remote Desktop    (sudo)"
+  echo " 9) Network Helper    (sudo)"
+  echo "10) Docker Installer  (sudo)"
+  echo " 0) Exit"
+  printf '%s' "${YELLOW}Your choice [0-10]: ${NC}"
   read -r CHOICE < /dev/tty
 
   case "${CHOICE}" in
@@ -107,8 +110,11 @@ while true; do
     3) run_user_tool "Android Fix" "android-fix/android-fix.sh" ;;
     4) run_user_tool "Get" "get/get.sh" ;;
     5) run_user_tool "Pkg Pack" "pkg-pack/pkg-pack.sh" ;;
-    6) run_root_tool "Network Helper" "network-helper/iran-network-helper.sh" ;;
-    7) run_root_tool "Docker Installer" "docker-installer/install-docker.sh" ;;
+    6) run_user_tool "DNS Doctor" "dns-doctor/dns-doctor.sh" ;;
+    7) run_root_tool "Mirror Manager" "mirror-manager/mirror-manager.sh" ;;
+    8) run_root_tool "Remote Desktop" "remote-desktop/remote-desktop.sh" ;;
+    9) run_root_tool "Network Helper" "network-helper/iran-network-helper.sh" ;;
+    10) run_root_tool "Docker Installer" "docker-installer/install-docker.sh" ;;
     0) echo "Bye."; exit 0 ;;
     *) echo -e "${RED}Invalid choice.${NC}" ;;
   esac

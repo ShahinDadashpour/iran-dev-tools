@@ -6,12 +6,12 @@ Switches and benchmarks DNS providers, manages Iranian APT mirrors, and tests re
 
 Run directly:
 ```bash
-curl -fsSL https://raw.githubusercontent.com/ShahinDadashpour/iran-dev-tools/main/network-helper/iran-network-helper.sh | sudo bash
+curl -fsSL https://raw.githubusercontent.com/miladagh/iran-dev-tools-plus/main/network-helper/iran-network-helper.sh | sudo bash
 ```
 
 Or download and review first:
 ```bash
-curl -fsSL https://raw.githubusercontent.com/ShahinDadashpour/iran-dev-tools/main/network-helper/iran-network-helper.sh -o iran-network-helper.sh
+curl -fsSL https://raw.githubusercontent.com/miladagh/iran-dev-tools-plus/main/network-helper/iran-network-helper.sh -o iran-network-helper.sh
 sudo bash iran-network-helper.sh
 ```
 

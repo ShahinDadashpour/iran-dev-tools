@@ -6,12 +6,12 @@ Installs Docker Engine, Compose, and Buildx on Debian/Ubuntu/CentOS/Fedora (and 
 
 Run directly:
 ```bash
-curl -fsSL https://raw.githubusercontent.com/ShahinDadashpour/iran-dev-tools/main/docker-installer/install-docker.sh | sudo bash
+curl -fsSL https://raw.githubusercontent.com/miladagh/iran-dev-tools-plus/main/docker-installer/install-docker.sh | sudo bash
 ```
 
 Or download and review first:
 ```bash
-curl -fsSL https://raw.githubusercontent.com/ShahinDadashpour/iran-dev-tools/main/docker-installer/install-docker.sh -o install-docker.sh
+curl -fsSL https://raw.githubusercontent.com/miladagh/iran-dev-tools-plus/main/docker-installer/install-docker.sh -o install-docker.sh
 sudo bash install-docker.sh
 ```
 

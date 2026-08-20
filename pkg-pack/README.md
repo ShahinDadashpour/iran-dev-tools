@@ -6,12 +6,12 @@ Bundles packages on a connected machine so you can install them on an offline on
 
 Run directly:
 ```bash
-curl -fsSL https://raw.githubusercontent.com/ShahinDadashpour/iran-dev-tools/main/pkg-pack/pkg-pack.sh | bash
+curl -fsSL https://raw.githubusercontent.com/miladagh/iran-dev-tools-plus/main/pkg-pack/pkg-pack.sh | bash
 ```
 
 Or download and review the script first:
 ```bash
-curl -fsSL https://raw.githubusercontent.com/ShahinDadashpour/iran-dev-tools/main/pkg-pack/pkg-pack.sh -o pkg-pack.sh
+curl -fsSL https://raw.githubusercontent.com/miladagh/iran-dev-tools-plus/main/pkg-pack/pkg-pack.sh -o pkg-pack.sh
 bash pkg-pack.sh
 ```
 

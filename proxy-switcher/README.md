@@ -6,27 +6,27 @@ One place to turn a local proxy (v2rayN, Nekoray, Clash, ...) on or off for ever
 
 **Linux/macOS:**
 ```bash
-curl -fsSL https://raw.githubusercontent.com/ShahinDadashpour/iran-dev-tools/main/proxy-switcher/proxy-switch.sh | bash
+curl -fsSL https://raw.githubusercontent.com/miladagh/iran-dev-tools-plus/main/proxy-switcher/proxy-switch.sh | bash
 ```
 
 **Windows (PowerShell):**
 ```powershell
-irm https://raw.githubusercontent.com/ShahinDadashpour/iran-dev-tools/main/proxy-switcher/proxy-switch.ps1 | iex
+irm https://raw.githubusercontent.com/miladagh/iran-dev-tools-plus/main/proxy-switcher/proxy-switch.ps1 | iex
 ```
 ```cmd
 :: From cmd.exe
-powershell -Command "irm https://raw.githubusercontent.com/ShahinDadashpour/iran-dev-tools/main/proxy-switcher/proxy-switch.ps1 | iex"
+powershell -Command "irm https://raw.githubusercontent.com/miladagh/iran-dev-tools-plus/main/proxy-switcher/proxy-switch.ps1 | iex"
 ```
 
 Prefer to download and review the script first?
 ```bash
 # Linux/macOS
-curl -fsSL https://raw.githubusercontent.com/ShahinDadashpour/iran-dev-tools/main/proxy-switcher/proxy-switch.sh -o proxy-switch.sh
+curl -fsSL https://raw.githubusercontent.com/miladagh/iran-dev-tools-plus/main/proxy-switcher/proxy-switch.sh -o proxy-switch.sh
 bash proxy-switch.sh
 ```
 ```powershell
 # Windows — local .ps1 files are blocked by default (ExecutionPolicy), so bypass it for this one run:
-irm https://raw.githubusercontent.com/ShahinDadashpour/iran-dev-tools/main/proxy-switcher/proxy-switch.ps1 -OutFile proxy-switch.ps1
+irm https://raw.githubusercontent.com/miladagh/iran-dev-tools-plus/main/proxy-switcher/proxy-switch.ps1 -OutFile proxy-switch.ps1
 powershell -ExecutionPolicy Bypass -File proxy-switch.ps1
 ```
 ```cmd

@@ -1,12 +1,12 @@
 <#
-Iran Dev Tools - unified dispatcher for the tools in this repo (Windows).
+Iran Dev Tools Plus - unified dispatcher for the tools in this repo (Windows).
 Fetches each tool fresh from GitHub and runs it. All tools currently in this
 dispatcher are user-level (no admin rights needed).
 Usage:
-  irm https://raw.githubusercontent.com/ShahinDadashpour/iran-dev-tools/main/run.ps1 | iex
+  irm https://raw.githubusercontent.com/miladagh/iran-dev-tools-plus/main/run.ps1 | iex
 #>
 
-$BaseUrl = "https://raw.githubusercontent.com/ShahinDadashpour/iran-dev-tools/main"
+$BaseUrl = "https://raw.githubusercontent.com/miladagh/iran-dev-tools-plus/main"
 
 try { [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12 } catch {}
 
@@ -38,7 +38,7 @@ function Invoke-Tool {
 
 while ($true) {
     Write-Host ""
-    Write-Host "Iran Dev Tools" -ForegroundColor Cyan
+    Write-Host "Iran Dev Tools Plus" -ForegroundColor Cyan
     Write-Host "===============" -ForegroundColor Cyan
     Write-Host "1) Proxy Switch   (per-user, no admin)"
     Write-Host "2) Dev Mirrors    (per-user, no admin)"

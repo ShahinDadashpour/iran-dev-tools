@@ -6,27 +6,27 @@ Unbreak Gradle/Android/Flutter builds from inside Iran. dl.google.com, maven.goo
 
 **Linux/macOS:**
 ```bash
-curl -fsSL https://raw.githubusercontent.com/ShahinDadashpour/iran-dev-tools/main/android-fix/android-fix.sh | bash
+curl -fsSL https://raw.githubusercontent.com/miladagh/iran-dev-tools-plus/main/android-fix/android-fix.sh | bash
 ```
 
 **Windows (PowerShell):**
 ```powershell
-irm https://raw.githubusercontent.com/ShahinDadashpour/iran-dev-tools/main/android-fix/android-fix.ps1 | iex
+irm https://raw.githubusercontent.com/miladagh/iran-dev-tools-plus/main/android-fix/android-fix.ps1 | iex
 ```
 ```cmd
 :: From cmd.exe
-powershell -Command "irm https://raw.githubusercontent.com/ShahinDadashpour/iran-dev-tools/main/android-fix/android-fix.ps1 | iex"
+powershell -Command "irm https://raw.githubusercontent.com/miladagh/iran-dev-tools-plus/main/android-fix/android-fix.ps1 | iex"
 ```
 
 Prefer to download and review the script first?
 ```bash
 # Linux/macOS
-curl -fsSL https://raw.githubusercontent.com/ShahinDadashpour/iran-dev-tools/main/android-fix/android-fix.sh -o android-fix.sh
+curl -fsSL https://raw.githubusercontent.com/miladagh/iran-dev-tools-plus/main/android-fix/android-fix.sh -o android-fix.sh
 bash android-fix.sh
 ```
 ```powershell
 # Windows — local .ps1 files are blocked by default (ExecutionPolicy), so bypass it for this one run:
-irm https://raw.githubusercontent.com/ShahinDadashpour/iran-dev-tools/main/android-fix/android-fix.ps1 -OutFile android-fix.ps1
+irm https://raw.githubusercontent.com/miladagh/iran-dev-tools-plus/main/android-fix/android-fix.ps1 -OutFile android-fix.ps1
 powershell -ExecutionPolicy Bypass -File android-fix.ps1
 ```
 ```cmd
